@@ -1,0 +1,61 @@
+// Experiment 9: Intrusion detection using ultrasonic sensor + sound sensor
+
+#define PIEZO_PIN 9          // Buzzer
+const int trigger = 6;       // Ultrasonic trigger pin
+const int echo    = 7;       // Ultrasonic echo pin
+const int soundPin = A0;     // Sound sensor pin
+
+long duration;
+float distance;
+float dist_inches;
+
+const float DIST_THRESHOLD  = 9.8;   // distance in inches
+const int   SOUND_THRESHOLD = 100;   // sound threshold (ADC value)
+
+void setup() {
+  Serial.begin(9600);
+
+  pinMode(trigger, OUTPUT);
+  pinMode(echo, INPUT);
+  pinMode(PIEZO_PIN, OUTPUT);
+}
+
+void loop() {
+  // --- Get distance from ultrasonic sensor ---
+  digitalWrite(trigger, LOW);
+  delayMicroseconds(5);
+  digitalWrite(trigger, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(trigger, LOW);
+
+  distance= pulseIn(echo, HIGH);          // time in microseconds
+  distance = distance * 0.0001657;   // convert to cm
+  dist_inches = distance* 39.37;      // convert to inches
+
+  // --- Get sound level ---
+  int soundValue = analogRead(soundPin);
+
+  // --- Intrusion logic ---
+  if (dist_inches < DIST_THRESHOLD && soundValue > SOUND_THRESHOLD) {
+    tone(PIEZO_PIN, 1500);
+    delay(200);
+    noTone(PIEZO_PIN);
+
+    Serial.println("Intrusion detected! Object with sound at distance : ");
+    Serial.print(dist_inches);
+    Serial.println(" in");
+
+  } else if (dist_inches < DIST_THRESHOLD) {
+    Serial.print("Object detected at distance : ");
+    Serial.print(dist_inches);
+    Serial.println(" in");
+
+  } else if (soundValue > SOUND_THRESHOLD) {
+    Serial.println("Sound detected!");
+
+  } else {
+    Serial.println("No intrusion detected!");
+  }
+
+  delay(2000);
+}
